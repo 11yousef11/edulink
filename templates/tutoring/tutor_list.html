@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Tutors{% endblock %}
+{% block content %}
+<form method="get" class="head">
+    <h1>Tutors</h1>
+    <div class="search">
+        {% icon "search" 20 %}
+        <input type="search" name="q" value="{{ q }}" placeholder="Name or subject" aria-label="Search tutors">
+    </div>
+</form>
+{% for tutor in tutors %}
+<a class="row tutor" data-key="tutor-{{ tutor.pk }}" href="{% url 'tutor_detail' tutor.pk %}">
+    <div class="person">
+        {% avatar "tutor" tutor.pk %}
+        <div>
+            <h3>{{ tutor.get_full_name }}</h3>
+            <p class="small soft">{{ tutor.profile.specialization }}</p>
+        </div>
+    </div>
+    <p class="small soft bio">{{ tutor.profile.bio|truncatewords:20 }}</p>
+    <div class="small next">
+        {% if tutor.next_slot %}<p>Free {{ tutor.next_slot.date|date:"D j M" }}, {{ tutor.next_slot.start_time|time:"H:i" }}</p>{% else %}<p class="muted">No free times</p>{% endif %}
+        <p class="muted">{% if tutor.rating %}<span class="stars">{{ tutor.rating|rating_stars }}</span> {{ tutor.rating|floatformat:1 }}{% else %}No ratings yet{% endif %}</p>
+    </div>
+    <p class="price">{{ tutor.profile.hourly_rate|money }}<span class="small muted">/h</span></p>
+</a>
+{% empty %}
+<div class="empty" data-key="empty">
+    <h2>No tutors found</h2>
+    <p>Try another name or subject.</p>
+    <a class="btn plain" href="{% url 'tutor_list' %}">Show all tutors</a>
+</div>
+{% endfor %}
+{% endblock %}

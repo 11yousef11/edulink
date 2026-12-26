@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Learning{% endblock %}
+{% block content %}
+<div class="head"><h1>Learning</h1></div>
+{% if current %}
+{% with lesson=current.next_lesson %}
+<section class="now-learning">
+    <div>
+        <p class="small">{{ current.course.title }}, lesson {{ lesson.order }}</p>
+        <h2>{{ lesson.title }}</h2>
+        <div class="steps-line"><span>{{ current.completed_lessons.count }} of {{ current.course.lessons.count }} lessons</span><span class="num">{{ current.progress }}%</span></div>
+        {% include "partials/steps.html" with steps=current.steps done=current.completed_lessons.count total=current.course.lessons.count %}
+        <a class="btn amber" href="{% url 'lesson_detail' current.course.pk lesson.pk %}">{% if current.progress %}Continue{% else %}Start{% endif %}, {{ lesson.duration_minutes }} min</a>
+    </div>
+    {% cover current.course %}
+</section>
+{% endwith %}
+{% endif %}
+{% if enrollments %}
+<section class="section">
+    <h2>Your courses</h2>
+    {% for e in enrollments %}
+    <a class="row enrolled" href="{% url 'course_detail' e.course.pk %}">
+        <span class="thumb">{% cover e.course %}</span>
+        <div>
+            <h3>{{ e.course.title }}</h3>
+            <p class="small muted">{{ e.course.tutor.get_full_name }}</p>
+        </div>
+        <div class="bar">
+            <div class="steps-line"><span>{% if e.progress == 100 %}Finished{% else %}{{ e.completed_lessons.count }} of {{ e.course.lessons.count }} lessons{% endif %}</span><span class="num">{{ e.progress }}%</span></div>
+            {% include "partials/steps.html" with steps=e.steps done=e.completed_lessons.count total=e.course.lessons.count %}
+        </div>
+        {% icon "chevron" 16 %}
+    </a>
+    {% endfor %}
+</section>
+{% else %}
+<div class="empty">
+    <h2>You are not in a course yet</h2>
+    <p>Pick one and start with its first lesson.</p>
+    <a class="btn" href="{% url 'course_list' %}">Browse courses</a>
+</div>
+{% endif %}
+{% endblock %}

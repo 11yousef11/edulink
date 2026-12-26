@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | EduLink admin{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="icon" href="{% static 'img/favicon.svg' %}"><link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'img/favicon.svg' %}" alt="" width="28" height="28"> EduLink admin</a></div>{% endblock %}

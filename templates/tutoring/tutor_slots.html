@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Times{% endblock %}
+{% block content %}
+<div class="head"><h1>Times</h1></div>
+<form method="post" class="add-time" novalidate>
+    {% csrf_token %}
+    {% include "partials/field.html" with field=form.date %}
+    {% include "partials/field.html" with field=form.start_time %}
+    {% include "partials/field.html" with field=form.end_time %}
+    <button class="btn" type="submit">Add time</button>
+    {% include "partials/form_errors.html" %}
+</form>
+<section class="section">
+    {% regroup slots by date as days %}
+    {% if days %}
+    <div class="days">
+        {% for day in days %}
+        <div class="day" data-key="day-{{ day.grouper|date:'Y-m-d' }}">
+            <header><span class="small muted">{{ day.grouper|date:"D" }}</span><b>{{ day.grouper|date:"j M" }}</b></header>
+            <div class="times">
+                {% for slot in day.list %}
+                {% with booking=slot.active_booking %}
+                {% if booking %}
+                <a class="time {{ booking.status }}" data-key="slot-{{ slot.pk }}" href="{% url 'tutor_bookings' %}?status={{ booking.status }}"><span>{{ booking.student.first_name }}</span>{{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}</a>
+                {% else %}
+                <form class="time edit" data-key="slot-{{ slot.pk }}" method="post" action="{% url 'slot_delete' slot.pk %}" data-confirm="Delete this time?">
+                    {% csrf_token %}
+                    {{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}
+                    <button class="icon-button" type="submit" aria-label="Delete {{ slot.start_time|time:'H:i' }}">{% icon "close" 14 %}</button>
+                </form>
+                {% endif %}
+                {% endwith %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="soft">No times yet. Add one so students can book you.</p>
+    {% endif %}
+</section>
+{% endblock %}

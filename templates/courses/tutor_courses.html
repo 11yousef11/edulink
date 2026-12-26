@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+<div class="head">
+    <h1>My courses</h1>
+    <a class="btn" href="{% url 'course_create' %}">{% icon "plus" 18 %} New course</a>
+</div>
+{% if not user.profile.is_approved %}
+<p class="hint">{% icon "clock" 18 %} Students see your courses after an admin approves your account.</p>
+{% endif %}
+{% for course in courses %}
+<a class="row owned" href="{% url 'course_detail' course.pk %}">
+    <span class="thumb">{% cover course %}</span>
+    <div class="grow">
+        <h3>{{ course.title }}</h3>
+        <p class="small muted">{{ course.lesson_count }} lesson{{ course.lesson_count|pluralize }}, {{ course.student_count }} student{{ course.student_count|pluralize }}, {{ course.price|money|lower }}</p>
+    </div>
+    {% if course.is_published %}<span class="tag done">Published</span>{% else %}<span class="tag">Hidden</span>{% endif %}
+    {% icon "chevron" 16 %}
+</a>
+{% empty %}
+<div class="empty">
+    <h2>No courses yet</h2>
+    <p>Create one, then add its lessons.</p>
+    <a class="btn" href="{% url 'course_create' %}">New course</a>
+</div>
+{% endfor %}
+{% endblock %}

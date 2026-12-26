@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="head">
+    <h1>{% now "l" %} <span class="muted">{% now "j F" %}</span></h1>
+    <a class="btn" href="{% url 'course_create' %}">{% icon "plus" 18 %} New course</a>
+</div>
+
+{% if not profile.is_approved %}
+<p class="hint">{% icon "clock" 18 %} An admin has to approve your account. Until then students cannot see your courses or book you.</p>
+{% endif %}
+
+<div class="stats">
+    <div>
+        <p class="small soft">Courses</p>
+        <p class="big">{{ course_count }}</p>
+        <p class="small muted">{{ published_count }} published</p>
+    </div>
+    <div>
+        <p class="small soft">Bookings</p>
+        <p class="big">{{ booking_count }}</p>
+        <p class="small muted">{{ counts.pending }} waiting for your answer</p>
+    </div>
+    <div>
+        <p class="small soft">Average rating</p>
+        <p class="big">{% if rating.avg %}{{ rating.avg|floatformat:1 }}{% else %}&ndash;{% endif %}</p>
+        <p class="small muted">{{ rating.count }} review{{ rating.count|pluralize }}</p>
+    </div>
+    <div>
+        <p class="small soft">Students</p>
+        <p class="big">{{ student_count }}</p>
+        <p class="small muted">in your courses</p>
+    </div>
+</div>
+
+<section class="section paper middle">
+    <div class="head">
+        <h2>Next 7 days</h2>
+        <a href="{% url 'tutor_slots' %}">Edit times</a>
+    </div>
+    <div class="days">
+        {% for day in week %}
+        <div class="day">
+            <header><span class="small muted">{{ day.date|date:"D" }}</span><b>{{ day.date|date:"j M" }}</b></header>
+            <div class="times">
+                {% for slot in day.slots %}
+                {% with booking=slot.active_booking %}
+                {% if booking %}
+                <a class="time {{ booking.status }}" href="{% url 'tutor_bookings' %}?status={{ booking.status }}"><span>{{ booking.student.first_name }}</span>{{ slot.start_time|time:"H:i" }}</a>
+                {% else %}
+                <span class="time free">{{ slot.start_time|time:"H:i" }}</span>
+                {% endif %}
+                {% endwith %}
+                {% empty %}
+                <p class="small muted nothing">No times</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<div class="two section">
+    <section>
+        <div class="head">
+            <h2>Upcoming sessions</h2>
+            <a href="{% url 'tutor_bookings' %}">All bookings</a>
+        </div>
+        {% for b in upcoming %}
+        <div class="row">
+            {% avatar "student" b.student.pk %}
+            <div class="grow">
+                <h3>{{ b.student.get_full_name }}</h3>
+                <p class="small soft num">{{ b.slot.date|date:"D j M" }}, {{ b.slot.start_time|time:"H:i" }}&ndash;{{ b.slot.end_time|time:"H:i" }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="soft">No confirmed sessions coming up.</p>
+        {% endfor %}
+        {% if booking_count %}
+        <div class="gap-large">
+            <div class="share">{% for code, count in counts.items %}{% if count %}<i class="{{ code }}" style="flex-grow: {{ count }}"></i>{% endif %}{% endfor %}</div>
+            <div class="legend">{% for code, count in counts.items %}<span class="tag {{ code }}">{{ count }} {{ code }}</span>{% endfor %}</div>
+        </div>
+        {% endif %}
+    </section>
+    <section>
+        <div class="head"><h2>Latest reviews</h2></div>
+        {% for review in reviews %}
+        <div class="row top-line">
+            <div class="grow">
+                <div class="between"><h3>{{ review.booking.student.get_full_name }}</h3><span class="small muted">{{ review.created_at|date:"j M" }}</span></div>
+                <p class="stars">{{ review.rating|rating_stars }}</p>
+                {% if review.comment %}<p class="note">{{ review.comment|truncatewords:30 }}</p>{% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <p class="soft">No reviews yet.</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

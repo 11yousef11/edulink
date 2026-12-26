@@ -1,0 +1,15 @@
+{% if page.paginator.num_pages > 1 %}
+<nav class="pages" data-key="pages" aria-label="Pages">
+    {% if page.has_previous %}
+    <a class="btn plain slim" data-way="back" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>
+    {% else %}
+    <span class="btn plain slim off">Previous</span>
+    {% endif %}
+    <span class="muted num">{{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}
+    <a class="btn plain slim" data-way="forward" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>
+    {% else %}
+    <span class="btn plain slim off">Next</span>
+    {% endif %}
+</nav>
+{% endif %}

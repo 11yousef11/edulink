@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block content %}
+<div class="course-page paper">
+    <div class="intro">
+        <p class="soft">{{ course.category.name }}, {{ course.get_level_display|lower }}{% if not course.is_published %} <span class="tag pending">Hidden from new students</span>{% endif %}</p>
+        <h1>{{ course.title }}</h1>
+        <p class="lead">{{ course.description|linebreaksbr }}</p>
+        <dl class="facts">
+            <div><dt>Lessons</dt><dd>{{ lessons|length }}</dd></div>
+            <div><dt>Length</dt><dd>{{ total_minutes|duration }}</dd></div>
+            <div><dt>Students</dt><dd>{{ student_count }}</dd></div>
+            <div><dt>Updated</dt><dd>{{ course.updated_at|date:"M Y" }}</dd></div>
+        </dl>
+    </div>
+
+    {% cover course %}
+
+    <aside class="buy">
+        <div class="panel">
+            {% if enrollment %}
+            <div class="steps-line"><span>{{ done_ids|length }} of {{ lessons|length }} lessons</span><span class="num">{{ enrollment.progress }}%</span></div>
+            {% include "partials/steps.html" with steps=enrollment.steps done=done_ids|length total=lessons|length %}
+            {% if next_lesson %}
+            <a class="btn wide gap-large" href="{% url 'lesson_detail' course.pk next_lesson.pk %}">{% if enrollment.progress == 100 %}Read it again{% elif done_ids %}Continue with lesson {{ next_lesson.order }}{% else %}Start lesson {{ next_lesson.order }}{% endif %}</a>
+            {% endif %}
+            {% else %}
+            <p class="big">{{ course.price|money }}</p>
+            {% if is_owner %}
+            <div class="actions gap">
+                <a class="btn" href="{% url 'course_edit' course.pk %}">{% icon "edit" 18 %} Edit course</a>
+                <a class="btn plain text-red" href="{% url 'course_delete' course.pk %}">Delete</a>
+            </div>
+            {% elif role == "student" %}
+            <form class="gap" method="post" action="{% url 'enroll' course.pk %}">
+                {% csrf_token %}
+                <button class="btn wide" type="submit">Enroll</button>
+            </form>
+            {% elif role == "visitor" %}
+            <a class="btn wide gap" href="{% url 'login' %}?next={{ request.path }}">Log in to enroll</a>
+            {% else %}
+            <p class="soft gap">Only students can enroll.</p>
+            {% endif %}
+            {% endif %}
+            {% if role == "student" and visible %}
+            <form class="gap" method="post" action="{% url 'favorite_toggle' course.pk %}">
+                {% csrf_token %}
+                <button class="btn plain wide" type="submit">{% icon "heart" 18 %} {% if is_favorite %}Remove from favorites{% else %}Add to favorites{% endif %}</button>
+            </form>
+            {% endif %}
+            {% if not is_owner and course.tutor.profile.is_approved %}
+            <div class="line"></div>
+            <a class="person" href="{% url 'tutor_detail' course.tutor.pk %}{% if enrollment %}?course={{ course.pk }}{% endif %}">
+                {% avatar "tutor" course.tutor.pk %}
+                <span class="grow">
+                    <strong>{{ course.tutor.get_full_name }}</strong><br>
+                    <span class="small muted">{% if enrollment %}Book a session about this course{% else %}{{ course.tutor.profile.specialization }}{% endif %}</span>
+                </span>
+                {% icon "chevron" 16 %}
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <section class="lessons">
+        <div class="head close">
+            <h2>Lessons</h2>
+            {% if is_owner %}<a class="btn plain slim" href="{% url 'lesson_create' course.pk %}">{% icon "plus" 16 %} Add lesson</a>{% endif %}
+        </div>
+        {% for lesson in lessons %}
+        {% if is_owner %}
+        <div class="row">
+            <span class="box">{{ lesson.order }}</span>
+            <h3 class="grow"><a href="{% url 'lesson_detail' course.pk lesson.pk %}">{{ lesson.title }}</a></h3>
+            <a class="small" href="{% url 'lesson_edit' course.pk lesson.pk %}">Edit</a>
+            <a class="small text-red" href="{% url 'lesson_delete' course.pk lesson.pk %}">Delete</a>
+            <span class="small muted num">{{ lesson.duration_minutes }} min</span>
+        </div>
+        {% elif enrollment %}
+        <a class="row" href="{% url 'lesson_detail' course.pk lesson.pk %}">
+            <span class="box{% if lesson.id in done_ids %} on{% endif %}">{% if lesson.id in done_ids %}{% icon "check" 18 %}{% else %}{{ lesson.order }}{% endif %}</span>
+            <h3 class="grow">{{ lesson.title }}</h3>
+            <span class="small muted num">{{ lesson.duration_minutes }} min</span>
+        </a>
+        {% else %}
+        <div class="row">
+            <span class="box">{{ lesson.order }}</span>
+            <h3 class="grow">{{ lesson.title }}</h3>
+            <span class="small muted num">{{ lesson.duration_minutes }} min</span>
+        </div>
+        {% endif %}
+        {% empty %}
+        <p class="soft">No lessons yet.{% if is_owner %} Add the first one so students can start.{% endif %}</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

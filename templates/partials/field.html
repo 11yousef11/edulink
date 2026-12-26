@@ -1,0 +1,14 @@
+<div class="field{% if field.errors %} invalid{% endif %}">
+    {% if field.field.widget.input_type == "checkbox" %}
+    <label class="check">{{ field }} {{ field.label }}</label>
+    {% elif field.field.widget.input_type == "radio" %}
+    <span class="name">{{ field.label }}</span>
+    <div class="segments">
+        {% for choice in field %}<label>{{ choice.tag }}{{ choice.choice_label }}</label>{% endfor %}
+    </div>
+    {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% endif %}
+    {% for error in field.errors %}<p class="error">{{ error }}</p>{% empty %}{% if field.help_text %}<p class="help">{{ field.help_text|safe }}</p>{% endif %}{% endfor %}
+</div>

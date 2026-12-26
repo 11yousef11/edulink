@@ -1,0 +1,9 @@
+{% load edulink_extras %}
+<a class="course" data-key="course-{{ course.pk }}" href="{% url 'course_detail' course.pk %}">
+    {% cover course %}
+    <h3>{{ course.title }}</h3>
+    <div class="between small muted">
+        <span>{{ course.tutor.get_full_name }}, {{ course.lesson_count }} lesson{{ course.lesson_count|pluralize }}</span>
+        <span class="price">{{ course.price|money }}</span>
+    </div>
+</a>

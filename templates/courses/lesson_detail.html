@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="lesson-page">
+    <article data-key="lesson-{{ lesson.pk }}">
+        <a class="back" data-way="back" href="{% url 'course_detail' course.pk %}">{% icon "back" 16 %} {{ course.title }}</a>
+        <h1>{{ lesson.title }}</h1>
+        <p class="muted under">Lesson {{ position }} of {{ lessons|length }}, {{ lesson.duration_minutes }} min</p>
+        <div class="reading">{{ lesson.content|lesson_text }}</div>
+        <div class="lesson-nav">
+            {% if previous_lesson %}
+            <a class="btn plain" data-way="back" href="{% url 'lesson_detail' course.pk previous_lesson.pk %}">Previous</a>
+            {% else %}
+            <span class="btn plain off">Previous</span>
+            {% endif %}
+            {% if next_lesson %}
+            <a class="btn plain" data-way="forward" href="{% url 'lesson_detail' course.pk next_lesson.pk %}">Next</a>
+            {% else %}
+            <span class="btn plain off">Next</span>
+            {% endif %}
+            {% if enrollment %}
+            <form method="post" action="{% url 'lesson_toggle' course.pk lesson.pk %}">
+                {% csrf_token %}
+                {% if lesson.id in done_ids %}
+                <button class="btn plain" type="submit">{% icon "check" 18 %} Done, tap to undo</button>
+                {% else %}
+                {% if next_lesson %}<input type="hidden" name="go_next" value="{{ next_lesson.pk }}">{% endif %}
+                <button class="btn" type="submit">Mark as done{% if next_lesson %} and continue{% endif %}</button>
+                {% endif %}
+            </form>
+            {% endif %}
+        </div>
+    </article>
+
+    <aside>
+        {% if enrollment %}
+        <div class="steps-line"><span>{{ done_ids|length }} of {{ lessons|length }} lessons</span><span class="num">{{ enrollment.progress }}%</span></div>
+        {% include "partials/steps.html" with steps=enrollment.steps done=done_ids|length total=lessons|length %}
+        <div class="gap"></div>
+        {% endif %}
+        {% for item in lessons %}
+        <a class="row{% if item.pk == lesson.pk %} now{% endif %}" href="{% url 'lesson_detail' course.pk item.pk %}">
+            <span class="box{% if item.id in done_ids %} on{% endif %}">{% if item.id in done_ids %}{% icon "check" 18 %}{% else %}{{ item.order }}{% endif %}</span>
+            <span class="grow">{{ item.title }}</span>
+        </a>
+        {% endfor %}
+        {% if enrollment and course.tutor.profile.is_approved %}
+        <div class="panel gap-large">
+            <h3>Stuck on this lesson?</h3>
+            <p class="small soft">{{ course.tutor.first_name }} can go over it with you.</p>
+            <a class="btn plain wide gap" href="{% url 'tutor_detail' course.tutor_id %}?course={{ course.pk }}">See free times</a>
+        </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

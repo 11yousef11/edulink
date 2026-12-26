@@ -1,0 +1,6 @@
+{% load edulink_extras %}
+<div class="toast {{ kind }}">
+    <span class="mark">{% if kind == "success" %}{% icon "check" 16 %}{% elif kind == "info" %}{% icon "info" 16 %}{% else %}{% icon "alert" 16 %}{% endif %}</span>
+    <span class="grow">{{ text }}</span>
+    <button class="icon-button" type="button" aria-label="Close">{% icon "close" 16 %}</button>
+</div>

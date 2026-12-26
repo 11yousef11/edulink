@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="oops paper">
+    <p class="muted num">403</p>
+    <h1>Your account cannot open this page</h1>
+    <p class="lead">It belongs to another role or another user.</p>
+    <a class="btn" href="{% url 'home' %}">Go home</a>
+</div>
+{% endblock %}

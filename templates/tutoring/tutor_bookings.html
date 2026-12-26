@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="head"><h1>Bookings</h1></div>
+{% if not user.profile.is_approved %}
+<p class="hint">{% icon "clock" 18 %} You can accept bookings after an admin approves your account.</p>
+{% endif %}
+<div class="filters">
+    <div class="segments">
+        <a href="{% url 'tutor_bookings' %}" {% if not status %}class="on"{% endif %}>All</a>
+        {% for code, name in statuses %}
+        <a href="?status={{ code }}" {% if status == code %}class="on"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </div>
+</div>
+{% for b in bookings %}
+<div class="row top-line booking" data-key="booking-{{ b.pk }}">
+    <div class="date">{{ b.slot.date|date:"D" }}<b>{{ b.slot.date|date:"j" }}</b>{{ b.slot.date|date:"M" }}</div>
+    <div class="grow">
+        <div class="title-line"><h3>{{ b.student.get_full_name }}</h3><span class="tag {{ b.status }}">{{ b.get_status_display }}{% if b.cancelled_by and b.cancelled_by != "tutor" %} by the {{ b.cancelled_by }}{% endif %}</span></div>
+        <p class="small soft num">{{ b.slot.start_time|time:"H:i" }}&ndash;{{ b.slot.end_time|time:"H:i" }}{% if b.course %}, {{ b.course.title }}{% endif %}</p>
+        {% if b.note %}<p class="note">{{ b.note }}</p>{% endif %}
+        {% if b.review %}<p class="small gap"><span class="stars">{{ b.review.rating|rating_stars }}</span> {{ b.review.comment|truncatewords:12 }}</p>{% endif %}
+    </div>
+    <div class="actions">
+        {% if b.status == "pending" %}
+        <form method="post" action="{% url 'booking_update' b.pk %}" data-confirm="Reject this request?">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="cancelled">
+            <button class="btn plain slim" type="submit">Reject</button>
+        </form>
+        {% if not b.slot.has_started and user.profile.is_approved %}
+        <form method="post" action="{% url 'booking_update' b.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="confirmed">
+            <button class="btn slim" type="submit">Accept</button>
+        </form>
+        {% endif %}
+        {% elif b.status == "confirmed" %}
+        {% if b.slot.has_ended %}
+        <form method="post" action="{% url 'booking_update' b.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="done">
+            <button class="btn slim" type="submit">Mark as done</button>
+        </form>
+        {% elif b.slot.has_started %}
+        <span class="small muted">In progress</span>
+        {% else %}
+        <form method="post" action="{% url 'booking_update' b.pk %}" data-confirm="Cancel this session?">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="cancelled">
+            <button class="btn plain slim" type="submit">Cancel</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% empty %}
+<div class="empty" data-key="empty">
+    <h2>{% if status %}Nothing here{% else %}No bookings yet{% endif %}</h2>
+    <p>Students book from the free times you add.</p>
+    <a class="btn plain" href="{% url 'tutor_slots' %}">Add a time</a>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% load static edulink_extras %}
+<div class="field cover-field{% if field.errors %} invalid{% endif %}">
+    <span class="name">Cover</span>
+    <label class="drop">
+        <span class="cover"><img src="{% if field.initial %}{{ field.initial.url }}{% elif course %}{% drawing course %}{% else %}{% static 'img/covers/other-1.png' %}{% endif %}" alt="" width="1280" height="800"></span>
+        <input type="file" name="cover" id="id_cover" accept=".png,.jpg,.jpeg,.webp" aria-label="Cover picture">
+        <span class="btn plain slim">Choose a picture</span>
+    </label>
+    {% if field.initial %}<label class="check"><input type="checkbox" name="cover-clear"> Remove this picture</label>{% endif %}
+    {% for error in field.errors %}<p class="error">{{ error }}</p>{% empty %}
+    {% if form.files.cover %}<noscript><p class="error">Choose the picture again before you save.</p></noscript>{% endif %}<p class="help">PNG, JPG or WebP, 16 by 10, up to 5 MB. Without one, the course gets a drawing of its category.</p>
+    {% endfor %}
+</div>

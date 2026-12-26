@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="oops paper">
+    <p class="muted num">404</p>
+    <h1>This page does not exist</h1>
+    <p class="lead">It was removed, or the link is wrong.</p>
+    <a class="btn" href="{% url 'course_list' %}">Browse courses</a>
+</div>
+{% endblock %}

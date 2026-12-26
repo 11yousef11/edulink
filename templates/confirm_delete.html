@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ kind }}{% endblock %}
+{% block content %}
+<div class="oops paper">
+    <h1>Delete this {{ kind }}?</h1>
+    <p class="lead">{{ object_name }}</p>
+    {% if warning %}<p class="soft gap">{{ warning }}</p>{% endif %}
+    <form method="post" class="actions gap-large">
+        {% csrf_token %}
+        <button class="btn danger" type="submit">Delete</button>
+        <a class="btn plain" href="{{ cancel_url }}">Keep it</a>
+    </form>
+</div>
+{% endblock %}

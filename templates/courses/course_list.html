@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<form method="get">
+    <div class="head">
+        <h1>Courses</h1>
+        <div class="search">
+            {% icon "search" 20 %}
+            <input type="search" name="q" value="{{ q }}" placeholder="Course or tutor" aria-label="Search courses">
+        </div>
+    </div>
+    <div class="filters">
+        <div class="segments">
+            <a href="?q={{ q|urlencode }}&amp;category={{ category }}" {% if not level %}class="on"{% endif %}>All levels</a>
+            {% for code, name in levels %}
+            <a href="?q={{ q|urlencode }}&amp;category={{ category }}&amp;level={{ code }}" {% if level == code %}class="on"{% endif %}>{{ name }}</a>
+            {% endfor %}
+        </div>
+        <select name="category" aria-label="Category" onchange="this.form.requestSubmit()">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option value="{{ c.slug }}" {% if c.slug == category %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <span class="small muted">{{ total }} course{{ total|pluralize }}</span>
+        {% if level %}<input type="hidden" name="level" value="{{ level }}">{% endif %}
+    </div>
+</form>
+{% if page.object_list %}
+<div class="shelf">
+    {% for course in page.object_list %}{% include "partials/course_card.html" %}{% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="empty" data-key="empty">
+    <h2>No courses found</h2>
+    <p>Try another word or level.</p>
+    <a class="btn plain" href="{% url 'course_list' %}">Show all courses</a>
+</div>
+{% endif %}
+{% endblock %}

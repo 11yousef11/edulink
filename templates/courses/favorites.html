@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Favorites{% endblock %}
+{% block content %}
+<div class="head"><h1>Favorites</h1></div>
+{% if courses %}
+<div class="shelf">
+    {% for course in courses %}{% include "partials/course_card.html" %}{% endfor %}
+</div>
+{% else %}
+<div class="empty">
+    <h2>No favorites yet</h2>
+    <p>Open a course and add it to favorites. They stay here until you log out.</p>
+    <a class="btn" href="{% url 'course_list' %}">Browse courses</a>
+</div>
+{% endif %}
+{% endblock %}

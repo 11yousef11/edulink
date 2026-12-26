@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Try again{% endblock %}
+{% block content %}
+<div class="oops paper">
+    <h1>This page was open for too long</h1>
+    <p class="lead">Go back, refresh the page and send the form again.</p>
+    <a class="btn" href="{% url 'home' %}">Go home</a>
+</div>
+{% endblock %}

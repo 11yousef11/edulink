@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="head"><h1>Notifications</h1></div>
+{% for n in items %}
+<a class="row notice{% if n.id in unread_ids %} unread{% endif %}" href="{{ n.link|default:'#' }}">
+    <h3 class="grow">{{ n.message }}</h3>
+    <span class="small muted">{{ n.created_at|ago }}</span>
+    {% icon "chevron" 16 %}
+</a>
+{% empty %}
+<div class="empty">
+    <h2>Nothing new</h2>
+    <p>Changes to your bookings show up here.</p>
+</div>
+{% endfor %}
+{% endblock %}

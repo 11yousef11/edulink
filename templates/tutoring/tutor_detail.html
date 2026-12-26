@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}{{ tutor.get_full_name }}{% endblock %}
+{% block content %}
+<div class="paper">
+    <div class="person">
+        {% avatar "tutor" tutor.pk "large" %}
+        <div>
+            <h1>{{ tutor.get_full_name }}</h1>
+            <p class="soft">{{ tutor.profile.specialization }}</p>
+        </div>
+    </div>
+    {% if tutor.profile.bio %}<p class="lead gap-large">{{ tutor.profile.bio|linebreaksbr }}</p>{% endif %}
+    <dl class="facts">
+        <div><dt>Session</dt><dd>{{ tutor.profile.hourly_rate|money }} per hour</dd></div>
+        <div><dt>Rating</dt><dd>{% if rating.avg %}<span class="stars">{{ rating.avg|rating_stars }}</span> {{ rating.avg|floatformat:1 }} from {{ rating.count }} review{{ rating.count|pluralize }}{% else %}None yet{% endif %}</dd></div>
+    </dl>
+</div>
+
+<section class="section">
+    <div class="head">
+        <h2>Pick a time</h2>
+        {% if role == "visitor" and slots %}<span class="small muted">You log in on the next step</span>{% endif %}
+    </div>
+    {% if slots %}
+    {% regroup slots by date as days %}
+    <div class="days">
+        {% for day in days %}
+        <div class="day">
+            <header><span class="small muted">{{ day.grouper|date:"D" }}</span><b>{{ day.grouper|date:"j M" }}</b></header>
+            <div class="times">
+                {% for slot in day.list %}
+                {% if role == "student" %}
+                <a class="time" href="{% url 'book_slot' slot.pk %}{% if request.GET.course %}?course={{ request.GET.course|urlencode }}{% endif %}">{{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}</a>
+                {% elif role == "visitor" %}
+                <a class="time" href="{% url 'login' %}?next={% url 'book_slot' slot.pk %}">{{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}</a>
+                {% else %}
+                <span class="time">{{ slot.start_time|time:"H:i" }}&ndash;{{ slot.end_time|time:"H:i" }}</span>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="soft">No free times right now.</p>
+    {% endif %}
+</section>
+
+<div class="two section">
+    {% if courses %}
+    <section>
+        <h2>Courses</h2>
+        {% for course in courses %}
+        <a class="row" href="{% url 'course_detail' course.pk %}">
+            <span class="thumb">{% cover course %}</span>
+            <div class="grow">
+                <h3>{{ course.title }}</h3>
+                <p class="small muted">{{ course.lesson_count }} lesson{{ course.lesson_count|pluralize }}, {{ course.price|money|lower }}</p>
+            </div>
+            {% icon "chevron" 16 %}
+        </a>
+        {% endfor %}
+    </section>
+    {% endif %}
+    <section>
+        <h2>Reviews</h2>
+        {% for review in reviews %}
+        <div class="row top-line">
+            <div class="grow">
+                <div class="between"><h3>{{ review.booking.student.get_full_name }}</h3><span class="small muted">{{ review.created_at|date:"j M Y" }}</span></div>
+                <p class="stars">{{ review.rating|rating_stars }}</p>
+                {% if review.comment %}<p class="note">{{ review.comment }}</p>{% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <p class="soft gap">None yet. Students can write one after a finished session.</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="auth paper">
+    <form method="post" class="panel form" novalidate>
+        {% csrf_token %}
+        <h1>Sign up</h1>
+        <div class="progress">
+            <p class="steps-line"><span>{% if step == 1 %}About you{% else %}Your account{% endif %}</span><span>{{ step }} of 2</span></p>
+            <div class="steps"><i class="on"></i><i {% if step == 2 %}class="on"{% endif %}></i></div>
+        </div>
+        {% include "partials/form_errors.html" %}
+        <div class="step form{% if step == 1 %} now{% endif %}">
+            <div class="role">
+                {% include "partials/field.html" with field=form.role %}
+                <button class="why for-tutor" type="button" aria-label="Tutor approval" aria-describedby="approval">{% icon "question" 18 %}</button>
+                <p class="tip" id="approval">An admin approves every new tutor before students can see them.</p>
+            </div>
+            <div class="pair">
+                {% include "partials/field.html" with field=form.first_name %}
+                {% include "partials/field.html" with field=form.last_name %}
+            </div>
+            <div class="pair stack for-tutor">
+                {% include "partials/field.html" with field=form.specialization %}
+                {% include "partials/field.html" with field=form.hourly_rate %}
+            </div>
+        </div>
+        <div class="step form{% if step == 2 %} now{% endif %}">
+            {% include "partials/field.html" with field=form.email %}
+            {% include "partials/field.html" with field=form.username %}
+            <div class="pair stack">
+                {% include "partials/field.html" with field=form.password1 %}
+                {% include "partials/field.html" with field=form.password2 %}
+            </div>
+        </div>
+        <div class="step-buttons">
+            {% if step == 1 %}
+            <button class="btn wide" type="submit" name="step" value="2">Continue</button>
+            {% else %}
+            <button class="btn wide" type="submit">Create account</button>
+            <button class="btn plain" type="submit" name="step" value="1">Back</button>
+            {% endif %}
+        </div>
+        <p class="after soft">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+    </form>
+</div>
+{% endblock %}

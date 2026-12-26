@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block page %}
+<section class="hero">
+    <div class="hero-text">
+        <h1>Stuck on a lesson? Book the tutor who wrote it</h1>
+        <p class="lead">Follow a course lesson by lesson. When something does not make sense, pick a free time and go over it together.</p>
+        <div class="actions">
+            <a class="btn amber" href="{% url 'course_list' %}">Browse courses</a>
+            <a class="btn plain" href="{% url 'tutor_list' %}">Find a tutor</a>
+        </div>
+    </div>
+    <div class="scene" role="img" aria-label="A lesson about loops with one highlighted line, connected to a booked session with the tutor">
+        <div class="sheet">
+            <svg class="thread" viewBox="0 0 560 380"><path d="M100 242H440a20 20 0 0 1 20 20V380"/></svg>
+            <div class="steps-line"><span>Python from zero</span><span>3 of 6 lessons</span></div>
+            <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+            <b>Loops</b>
+            <p>A while loop repeats its block for as long as the condition is true.</p>
+            <pre>count = 3
+<mark>while count &gt; 0:</mark>
+    print(count)</pre>
+        </div>
+        <div class="slip">
+            <div class="person">
+                {% avatar "tutor" "hero" %}
+                <div>
+                    <h3>Sara Hamdan</h3>
+                    <p class="small">Sunday, 17:00&ndash;18:00</p>
+                </div>
+            </div>
+            <q>Why does this loop never stop?</q>
+        </div>
+    </div>
+</section>
+
+<div class="container">
+    <section class="section">
+        <div class="head">
+            <h2>New courses</h2>
+            <a href="{% url 'course_list' %}">All {{ stats.courses }} courses</a>
+        </div>
+        {% if courses %}
+        <div class="feature">
+            {% with course=courses.0 %}
+            <a class="course" href="{% url 'course_detail' course.pk %}">
+                {% cover course %}
+                <h3>{{ course.title }}</h3>
+                <p class="soft">{{ course.description|truncatewords:18 }}</p>
+            </a>
+            {% endwith %}
+            <div>
+                {% for course in courses|slice:"1:" %}
+                <a class="row" href="{% url 'course_detail' course.pk %}">
+                    <span class="thumb">{% cover course %}</span>
+                    <div class="grow">
+                        <h3>{{ course.title }}</h3>
+                        <p class="small muted">{{ course.tutor.get_full_name }}, {{ course.lesson_count }} lesson{{ course.lesson_count|pluralize }}</p>
+                    </div>
+                    <span class="price">{{ course.price|money }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty left"><p>No courses yet. They appear here once an approved tutor publishes one.</p></div>
+        {% endif %}
+    </section>
+
+    {% if tutors %}
+    <section class="section">
+        <div class="head">
+            <h2>Tutors</h2>
+            <a href="{% url 'tutor_list' %}">All {{ stats.tutors }} tutors</a>
+        </div>
+        <div class="trio">
+            {% for profile in tutors %}
+            <a href="{% url 'tutor_detail' profile.user.pk %}">
+                {% avatar "tutor" profile.user.pk %}
+                <h3>{{ profile.user.get_full_name }}</h3>
+                <p class="soft">{{ profile.specialization }}</p>
+                <p class="small muted gap">{% if profile.rating %}<span class="stars">{{ profile.rating|rating_stars }}</span> {{ profile.rating|floatformat:1 }}{% else %}No ratings yet{% endif %}</p>
+            </a>
+            {% endfor %}
+        </div>
+        <p class="small muted gap-large">Only students who finished a session can rate a tutor.</p>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

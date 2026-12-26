@@ -1,0 +1,21 @@
+{% load edulink_extras %}
+<nav class="links" aria-label="Main">
+{% if role == "tutor" %}
+    <a href="{% url 'tutor_dashboard' %}" {% if page == "tutor_dashboard" %}class="on"{% endif %}>{% icon "chart" 22 %} Dashboard</a>
+    <a href="{% url 'tutor_courses' %}" {% if page and page in "tutor_courses course_detail course_create course_edit lesson_detail lesson_create lesson_edit" %}class="on"{% endif %}>{% icon "book" 22 %} Courses</a>
+    <a href="{% url 'tutor_slots' %}" {% if page == "tutor_slots" %}class="on"{% endif %}>{% icon "clock" 22 %} Times</a>
+    <a href="{% url 'tutor_bookings' %}" {% if page == "tutor_bookings" %}class="on"{% endif %}>{% icon "calendar" 22 %} Bookings</a>
+{% else %}
+    <a href="{% url 'course_list' %}" {% if page and page in "course_list course_detail lesson_detail" %}class="on"{% endif %}>{% icon "book" 22 %} Courses</a>
+    <a href="{% url 'tutor_list' %}" {% if page and page in "tutor_list tutor_detail book_slot" %}class="on"{% endif %}>{% icon "people" 22 %} Tutors</a>
+    {% if role == "student" %}
+    <a href="{% url 'my_learning' %}" {% if page == "my_learning" %}class="on"{% endif %}>{% icon "play" 22 %} Learning</a>
+    <a href="{% url 'my_bookings' %}" {% if page and page in "my_bookings review_create" %}class="on"{% endif %}>{% icon "calendar" 22 %} Bookings</a>
+    <a href="{% url 'favorites' %}" {% if page == "favorites" %}class="on"{% endif %}>{% icon "heart" 22 %} Favorites</a>
+    {% elif role == "admin" %}
+    <a href="{% url 'admin:index' %}">{% icon "grid" 22 %} Admin</a>
+    {% else %}
+    <a class="phone{% if page == 'login' %} on{% endif %}" href="{% url 'login' %}">{% icon "person" 22 %} Log in</a>
+    {% endif %}
+{% endif %}
+</nav>

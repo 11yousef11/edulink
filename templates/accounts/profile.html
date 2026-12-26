@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="head">
+    <div class="person">
+        {% avatar role "me" "large" %}
+        <div>
+            <h1>{{ user.get_full_name|default:user.username }}</h1>
+            <p class="soft">{{ profile.get_role_display }}, @{{ user.username }}</p>
+        </div>
+    </div>
+</div>
+<div class="with-form">
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        <div class="pair">
+            {% include "partials/field.html" with field=user_form.first_name %}
+            {% include "partials/field.html" with field=user_form.last_name %}
+        </div>
+        {% include "partials/field.html" with field=user_form.email %}
+        {% for field in profile_form %}{% include "partials/field.html" %}{% endfor %}
+        <div><button class="btn" type="submit">Save</button></div>
+    </form>
+    <aside class="panel">
+        <dl class="pairs">
+            {% if profile.is_tutor %}
+            <div><dt>Status</dt><dd>{% if profile.is_approved %}<span class="tag done">Approved</span>{% else %}<span class="tag pending">Waiting for approval</span>{% endif %}</dd></div>
+            {% endif %}
+            <div><dt>Member since</dt><dd>{{ profile.created_at|date:"j M Y" }}</dd></div>
+            <div><dt>Last active</dt><dd>{% if profile.last_activity %}{{ profile.last_activity|ago }}{% else %}Just now{% endif %}</dd></div>
+        </dl>
+        <form class="gap-large" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn plain wide" type="submit">Log out</button>
+        </form>
+    </aside>
+</div>
+{% endblock %}

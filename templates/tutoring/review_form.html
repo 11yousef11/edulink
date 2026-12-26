@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load edulink_extras %}
+{% block title %}Write a review{% endblock %}
+{% block content %}
+<div class="narrow">
+    <a class="back" data-way="back" href="{% url 'my_bookings' %}">{% icon "back" 16 %} Bookings</a>
+    <div class="head">
+        <div>
+            <h1>How was the session?</h1>
+            <p class="soft">With {{ booking.slot.tutor.get_full_name }} on {{ booking.slot.date|date:"j F" }}</p>
+        </div>
+    </div>
+    <form method="post" class="form" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_errors.html" %}
+        <div>
+            <div class="rate" role="radiogroup" aria-label="Rating">
+                {% for choice in form.rating %}<label>{{ choice.tag }}{% icon "star" 36 %}<span class="sr">{{ choice.choice_label }}</span></label>{% endfor %}
+            </div>
+            {% for error in form.rating.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        {% include "partials/field.html" with field=form.comment %}
+        <div><button class="btn" type="submit">Post review</button></div>
+    </form>
+</div>
+{% endblock %}
