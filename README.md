@@ -44,13 +44,13 @@ Each rule is checked in the model, form or view, not only by hiding buttons.
 
 | Rule | Where |
 |---|---|
-| BR-1 non approved tutors are hidden, cannot get bookings and cannot accept old ones | `visible_courses()` and `approved_tutors()` querysets, `Booking.clean()`, `Booking.can_change_to()` |
+| BR-1 non approved tutors are hidden, cannot get bookings and cannot accept old ones | `visible_courses()` and `approved_tutors()` querysets, `Booking.clean()`, `Booking.status_error()` |
 | BR-2 one enrollment per course | `unique_enrollment` constraint and check in the `enroll` view |
 | BR-3 progress = completed / total x 100 | `Enrollment.progress()`, rounded, and 100 only when every lesson is done |
 | BR-4 slot not in the past, end after start | `AvailabilitySlot.clean()` |
 | BR-5 slots of the same tutor do not overlap | `AvailabilitySlot.clean()`, with the tutor locked in `tutor_slots` while it is checked and saved |
 | BR-6 a slot is booked once, free again after cancel, started slots cannot be booked | `Booking.clean()`, called by `Booking.book()` for the site and the API |
-| BR-7 only allowed status changes | `Booking.TRANSITIONS`, `Booking.can_change_to()`, `Booking.change_status()`, `Booking.clean_status_change()` for the admin panel |
+| BR-7 only allowed status changes | `Booking.TRANSITIONS` and `Booking.status_error()`, used by `Booking.change_status()` on the site and by `Booking.clean()` in the admin panel |
 | BR-8 review only after done, one per booking | `Review.clean()`, one to one field, `review_create` view |
 | BR-9 permissions by role | `role_required` decorator, `IsStudent` API permission |
 | BR-10 users work with their own data | every query filters by `request.user` (`get_object_or_404(..., tutor=request.user)`) |
@@ -147,7 +147,7 @@ Booking the same slot again returns:
 
 ## Extra features
 
-- In site notifications: the student is notified when a booking is accepted, rejected, cancelled or done, and the tutor when a booking is requested, cancelled or reviewed. Both are notified when an admin changes a booking.
+- In site notifications: the student is notified when a booking is accepted, rejected, cancelled or done, and the tutor when a booking is requested, cancelled or reviewed. Both are notified when an admin changes a booking. The texts are in `tutoring/notices.py`, and the site, the API and the admin panel all use them.
 - Token authentication for the API.
 
 ## Design

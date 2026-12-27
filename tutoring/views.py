@@ -15,7 +15,8 @@ from accounts.models import Profile
 from courses.models import Course, Enrollment
 
 from .forms import BookingForm, ReviewForm, SlotForm
-from .models import AvailabilitySlot, Booking, Notification, Review
+from .models import AvailabilitySlot, Booking, Review
+from .notices import booking_changed, booking_requested, session_reviewed
 
 
 def approved_tutors():
@@ -26,16 +27,17 @@ def tutor_rating(tutor):
     return Review.objects.filter(booking__slot__tutor=tutor).aggregate(avg=Avg("rating"), count=Count("id"))
 
 
+def slots_not_over(tutor):
+    now = timezone.localtime()
+    return AvailabilitySlot.objects.filter(tutor=tutor, is_removed=False).filter(
+        Q(date__gt=now.date()) | Q(date=now.date(), end_time__gt=now.time())
+    )
+
+
 def upcoming_free_slots(tutor):
     now = timezone.localtime()
-    slots = AvailabilitySlot.objects.filter(tutor=tutor, is_removed=False).filter(
-        Q(date__gt=now.date()) | Q(date=now.date(), start_time__gt=now.time())
-    ).exclude(bookings__status__in=[Booking.PENDING, Booking.CONFIRMED, Booking.DONE])
-    return slots.distinct()
-
-
-def notify(user, text, link=""):
-    Notification.objects.create(user=user, message=text, link=link)
+    slots = slots_not_over(tutor).exclude(date=now.date(), start_time__lte=now.time())
+    return slots.exclude(bookings__status__in=[Booking.PENDING, Booking.CONFIRMED, Booking.DONE]).distinct()
 
 
 def first_error(error):
@@ -79,8 +81,7 @@ def tutor_detail(request, pk):
 def book_slot(request, slot_id):
     slot = get_object_or_404(AvailabilitySlot.objects.select_related("tutor", "tutor__profile"), pk=slot_id)
     tutor = slot.tutor
-    profile = getattr(tutor, "profile", None)
-    if profile is None or not profile.is_tutor() or not profile.is_approved:
+    if not slot.tutor_is_approved():
         messages.error(request, "This tutor is not available for bookings.")
         return redirect("tutor_list")
     courses = Course.objects.filter(tutor=tutor, enrollments__student=request.user)
@@ -89,13 +90,13 @@ def book_slot(request, slot_id):
         form.instance.student = request.user
         form.instance.slot = slot
         if form.is_valid():
+            booking = form.save(commit=False)
             try:
-                form.save(commit=False).book()
+                booking.book()
             except ValidationError as e:
                 messages.error(request, first_error(e))
                 return redirect("tutor_detail", pk=tutor.pk)
-            notify(tutor, request.user.get_full_name() + " requested a session on " + slot.date.strftime("%b %d") + ".", reverse("tutor_bookings"))
-            messages.success(request, "Booking sent. You will be notified when the tutor answers.")
+            messages.success(request, booking_requested(booking))
             return redirect("my_bookings")
         messages.error(request, "Please fix the errors below.")
     else:
@@ -138,24 +139,7 @@ def booking_update(request, pk):
         except ValidationError as e:
             messages.error(request, first_error(e))
         else:
-            when = booking.slot.date.strftime("%b %d") + " at " + booking.slot.start_time.strftime("%H:%M")
-            tutor_name = booking.slot.tutor.get_full_name()
-            if new_status == Booking.CONFIRMED:
-                notify(booking.student, tutor_name + " accepted your session on " + when + ".", reverse("my_bookings"))
-                messages.success(request, "Booking confirmed.")
-            elif new_status == Booking.DONE:
-                notify(booking.student, "Your session with " + tutor_name + " is done. You can review it now.", reverse("my_bookings"))
-                messages.success(request, "Session marked as done.")
-            elif booking.cancelled_by == "tutor":
-                if old_status == Booking.PENDING:
-                    notify(booking.student, tutor_name + " rejected your session on " + when + ".", reverse("my_bookings"))
-                    messages.success(request, "Booking rejected. The time slot is open again.")
-                else:
-                    notify(booking.student, tutor_name + " cancelled your session on " + when + ".", reverse("my_bookings"))
-                    messages.success(request, "Booking cancelled. The time slot is open again.")
-            else:
-                notify(booking.slot.tutor, booking.student.get_full_name() + " cancelled the session on " + when + ".", reverse("tutor_bookings"))
-                messages.success(request, "Booking cancelled.")
+            messages.success(request, booking_changed(booking, old_status))
     if request.user.id == booking.slot.tutor_id:
         return redirect("tutor_bookings")
     return redirect("my_bookings")
@@ -184,9 +168,8 @@ def review_create(request, pk):
             except IntegrityError:
                 messages.error(request, "You already reviewed this session.")
                 return redirect("my_bookings")
-            notify(booking.slot.tutor, request.user.get_full_name() + " rated your session " + str(review.rating) + " out of 5.", reverse("tutor_dashboard"))
-            messages.success(request, "Thanks, your review was saved.")
-            if not booking.tutor_is_approved():
+            messages.success(request, session_reviewed(review))
+            if not booking.slot.tutor_is_approved():
                 return redirect("my_bookings")
             return redirect("tutor_detail", pk=booking.slot.tutor_id)
         messages.error(request, "Your review was not saved.")
@@ -202,15 +185,14 @@ def tutor_dashboard(request):
     counts = {}
     for code, label in Booking.STATUS_CHOICES:
         counts[code] = bookings.filter(status=code).count()
-    now = timezone.localtime()
-    upcoming = bookings.filter(status=Booking.CONFIRMED).filter(
-        Q(slot__date__gt=now.date()) | Q(slot__date=now.date(), slot__end_time__gt=now.time())
-    ).select_related("slot", "student").order_by("slot__date", "slot__start_time")[:5]
+    upcoming = bookings.filter(status=Booking.CONFIRMED, slot__in=slots_not_over(tutor))
+    upcoming = upcoming.select_related("slot", "student").order_by("slot__date", "slot__start_time")[:5]
     reviews = Review.objects.filter(booking__slot__tutor=tutor).select_related("booking__student")[:5]
     courses = Course.objects.filter(tutor=tutor)
+    today = timezone.localdate()
     week = []
     for i in range(7):
-        day = now.date() + datetime.timedelta(days=i)
+        day = today + datetime.timedelta(days=i)
         slots = AvailabilitySlot.objects.filter(tutor=tutor, date=day, is_removed=False).prefetch_related("bookings__student")
         week.append({"date": day, "slots": slots})
     return render(request, "tutoring/dashboard.html", {
@@ -256,10 +238,7 @@ def tutor_slots(request):
         messages.error(request, "The time slot was not added.")
     else:
         form = SlotForm()
-    now = timezone.localtime()
-    slots = AvailabilitySlot.objects.filter(tutor=request.user, is_removed=False).filter(
-        Q(date__gt=now.date()) | Q(date=now.date(), end_time__gt=now.time())
-    ).prefetch_related("bookings__student")
+    slots = slots_not_over(request.user).prefetch_related("bookings__student")
     return render(request, "tutoring/tutor_slots.html", {"form": form, "slots": slots})
 
 

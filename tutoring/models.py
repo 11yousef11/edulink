@@ -34,6 +34,10 @@ class AvailabilitySlot(models.Model):
     def has_ended(self):
         return timezone.now() >= self.ends_at()
 
+    def tutor_is_approved(self):
+        profile = getattr(self.tutor, "profile", None)
+        return profile is not None and profile.is_tutor() and profile.is_approved
+
     def active_booking(self):
         return self.bookings.exclude(status=Booking.CANCELLED).first()
 
@@ -102,19 +106,19 @@ class Booking(models.Model):
     def __str__(self):
         return self.student.username + " - " + str(self.slot) + " (" + self.status + ")"
 
-    def tutor_is_approved(self):
-        profile = getattr(self.slot.tutor, "profile", None)
-        return profile is not None and profile.is_tutor() and profile.is_approved
-
     def clean(self):
         if self.slot_id is None or self.student_id is None:
             return
         if self.pk is not None:
-            self.clean_status_change()
+            old_status = Booking.objects.get(pk=self.pk).status
+            if self.status != old_status:
+                error = self.status_error(old_status, self.status)
+                if error:
+                    raise ValidationError(error)
             return
         if self.status != self.PENDING:
             raise ValidationError("A new booking starts as pending.")
-        if not self.tutor_is_approved():
+        if not self.slot.tutor_is_approved():
             raise ValidationError("This tutor is not available for bookings.")
         if self.student_id == self.slot.tutor_id:
             raise ValidationError("You cannot book your own time slot.")
@@ -147,48 +151,34 @@ class Booking(models.Model):
             self.full_clean()
             self.save()
 
-    def clean_status_change(self):
-        old_status = Booking.objects.get(pk=self.pk).status
-        if self.status == old_status:
-            return
-        if self.status not in self.TRANSITIONS[old_status]:
-            raise ValidationError("A booking cannot go from " + old_status + " to " + self.status + ".")
-        if self.status == self.DONE and not self.slot.has_ended():
-            raise ValidationError("The session can be marked as done only after it ends.")
-        if self.status == self.CONFIRMED and self.slot.has_started():
-            raise ValidationError("This session time has passed, it can only be cancelled.")
-        if self.status == self.CONFIRMED and not self.tutor_is_approved():
-            raise ValidationError("An admin has to approve the tutor first.")
-        if old_status == self.CONFIRMED and self.status == self.CANCELLED and self.slot.has_started():
-            raise ValidationError("A confirmed session cannot be cancelled after it starts.")
-
-    def can_change_to(self, new_status, user):
-        if new_status not in self.TRANSITIONS.get(self.status, []):
-            return "A booking cannot go from " + self.status + " to " + new_status + "."
-        is_tutor = user.id == self.slot.tutor_id
-        is_student = user.id == self.student_id
-        if not is_tutor and not is_student:
-            return "This booking is not yours."
-        if new_status == self.CONFIRMED and not is_tutor:
-            return "Only the tutor can confirm a booking."
-        if new_status == self.CONFIRMED and self.slot.has_started():
-            return "This session time has passed, it can only be cancelled."
-        if new_status == self.CONFIRMED and not self.tutor_is_approved():
-            return "An admin has to approve your account before you accept bookings."
-        if new_status == self.DONE:
-            if not is_tutor:
+    def status_error(self, old_status, new_status, user=None):
+        if new_status not in self.TRANSITIONS[old_status]:
+            return "A booking cannot go from " + old_status + " to " + new_status + "."
+        if user is not None:
+            is_tutor = user.id == self.slot.tutor_id
+            if not is_tutor and user.id != self.student_id:
+                return "This booking is not yours."
+            if new_status == self.CONFIRMED and not is_tutor:
+                return "Only the tutor can confirm a booking."
+            if new_status == self.DONE and not is_tutor:
                 return "Only the tutor can mark a session as done."
-            if not self.slot.has_ended():
-                return "The session can be marked as done only after it ends."
-        if new_status == self.CANCELLED and self.status == self.CONFIRMED and self.slot.has_started():
+        if new_status == self.CONFIRMED:
+            if self.slot.has_started():
+                return "This session time has passed, it can only be cancelled."
+            if not self.slot.tutor_is_approved():
+                if user is None:
+                    return "An admin has to approve the tutor first."
+                return "An admin has to approve your account before you accept bookings."
+        if new_status == self.DONE and not self.slot.has_ended():
+            return "The session can be marked as done only after it ends."
+        if new_status == self.CANCELLED and old_status == self.CONFIRMED and self.slot.has_started():
             return "A confirmed session cannot be cancelled after it starts."
-        return None
+        return ""
 
     def change_status(self, new_status, user):
         with transaction.atomic():
             old_status = Booking.objects.select_for_update().get(pk=self.pk).status
-            self.status = old_status
-            error = self.can_change_to(new_status, user)
+            error = self.status_error(old_status, new_status, user)
             if error:
                 raise ValidationError(error)
             self.status = new_status

@@ -1,10 +1,10 @@
 from django.core.exceptions import ValidationError as ModelValidationError
-from django.urls import reverse
 from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
 
 from courses.views import visible_courses
-from tutoring.models import Booking, Notification
+from tutoring.models import Booking
+from tutoring.notices import booking_requested
 
 from .permissions import IsStudent
 from .serializers import BookingSerializer, CourseDetailSerializer, CourseSerializer
@@ -47,8 +47,4 @@ class BookingList(generics.ListCreateAPIView):
         except ModelValidationError as e:
             raise ValidationError({"slot": e.messages})
         serializer.instance = booking
-        Notification.objects.create(
-            user=booking.slot.tutor,
-            message=self.request.user.get_full_name() + " requested a session on " + booking.slot.date.strftime("%b %d") + ".",
-            link=reverse("tutor_bookings"),
-        )
+        booking_requested(booking)

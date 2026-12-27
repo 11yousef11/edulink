@@ -5,6 +5,13 @@ from django.contrib.auth.models import User
 from .models import Profile
 
 
+def unique_email(email, user):
+    email = email.lower()
+    if User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+        raise forms.ValidationError("This email is already used by another account.")
+    return email
+
+
 class SignupForm(UserCreationForm):
     first_name = forms.CharField(max_length=50)
     last_name = forms.CharField(max_length=50)
@@ -29,10 +36,7 @@ class SignupForm(UserCreationForm):
         self.fields["password2"].help_text = ""
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("This email is already used by another account.")
-        return email
+        return unique_email(self.cleaned_data["email"], self.instance)
 
     def clean(self):
         data = super().clean()
@@ -55,10 +59,7 @@ class UserForm(forms.ModelForm):
             self.fields[name].required = True
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("This email is already used by another account.")
-        return email
+        return unique_email(self.cleaned_data["email"], self.instance)
 
 
 class ProfileForm(forms.ModelForm):

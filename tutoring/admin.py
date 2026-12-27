@@ -1,8 +1,7 @@
 from django.contrib import admin
-from django.urls import reverse
 
 from .models import AvailabilitySlot, Booking, Notification, Review
-from .views import notify
+from .notices import booking_changed_by_admin
 
 
 @admin.register(AvailabilitySlot)
@@ -35,9 +34,7 @@ class BookingAdmin(admin.ModelAdmin):
             obj.cancelled_by = "admin"
         super().save_model(request, obj, form, change)
         if changed:
-            text = "An admin changed your session on " + obj.slot.date.strftime("%b %d") + " to " + obj.status + "."
-            notify(obj.student, text, reverse("my_bookings"))
-            notify(obj.slot.tutor, text, reverse("tutor_bookings"))
+            booking_changed_by_admin(obj)
 
     @admin.display(description="Tutor")
     def tutor_name(self, obj):
