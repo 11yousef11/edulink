@@ -24,6 +24,7 @@ html {
     --amber-light: rgba(255, 255, 255, 0.8);
     --red: #bb2219;
     --red-soft: rgba(187, 34, 25, 0.22);
+    --bar: #2f5abf;
     --button-top: #2f5abf;
     --button-bottom: #17378d;
     --dock: rgba(228, 234, 246, 0.72);
@@ -65,6 +66,7 @@ html[data-theme="dark"] {
     --amber-light: rgba(255, 224, 160, 0.2);
     --red: #ff8f85;
     --red-soft: rgba(255, 143, 133, 0.3);
+    --bar: #5b84f0;
     --button-top: #4470e2;
     --button-bottom: #284db6;
     --dock: rgba(20, 28, 46, 0.72);
@@ -2046,6 +2048,11 @@ a.time.pending:hover {
     gap: 4px 24px;
 }
 
+.chart {
+    position: relative;
+    height: 240px;
+}
+
 .date {
     flex-shrink: 0;
     width: 56px;
@@ -2860,6 +2867,36 @@ html[data-theme="dark"] .stars {
 
     .oops {
         padding: 40px 0;
+    }
+}
+
+@media (scripting: none) {
+    .chart {
+        height: auto;
+    }
+
+    .chart .sr {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+        white-space: normal;
+    }
+
+    .chart table {
+        width: 100%;
+        border-spacing: 0;
+    }
+
+    .chart th {
+        padding: 8px 16px 8px 0;
+        font-weight: 400;
+        text-align: left;
+    }
+
+    .chart td {
+        text-align: right;
+        white-space: nowrap;
     }
 }
 

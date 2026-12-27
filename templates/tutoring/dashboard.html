@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load edulink_extras %}
+{% load static edulink_extras %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="head">
@@ -60,6 +60,41 @@
         {% endfor %}
     </div>
 </section>
+
+<div class="two section">
+    <section>
+        <div class="head"><h2>Finished sessions</h2><span class="small muted">Last 8 weeks</span></div>
+        {% if session_total %}
+        <div class="chart" data-library="{% static 'js/chart.umd.min.js' %}">
+            <div class="sr">
+                <table>
+                    {% for week in weeks %}
+                    <tr data-label="{{ week.first|date:'j M' }}"><th scope="row">{{ week.first|date:"j M" }} to {{ week.last|date:"j M" }}</th><td>{{ week.count }} session{{ week.count|pluralize }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <p class="soft">No finished sessions.</p>
+        {% endif %}
+    </section>
+    <section>
+        <div class="head"><h2>Students per course</h2></div>
+        {% if student_count %}
+        <div class="chart sideways" data-library="{% static 'js/chart.umd.min.js' %}">
+            <div class="sr">
+                <table>
+                    {% for course in top_courses %}
+                    <tr data-label="{{ course.title|truncatechars:36 }}"><th scope="row">{{ course.title }}</th><td>{{ course.student_total }} student{{ course.student_total|pluralize }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <p class="soft">No students yet.</p>
+        {% endif %}
+    </section>
+</div>
 
 <div class="two section">
     <section>

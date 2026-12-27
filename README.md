@@ -16,7 +16,7 @@ Made by Yousef Mosa Sawwan (120210543) for Advanced Web Programming, Faculty of 
 |---|---|
 | Visitor | Browse courses and approved tutors. Trying to enroll or book sends them to the login page. |
 | Student | Enroll in courses, open lessons and mark them done, keep favorite courses (session), book sessions, cancel their bookings, review finished sessions. |
-| Tutor | Create, edit and delete their own courses and lessons, add free time slots, accept or reject bookings, mark sessions as done, see a dashboard with courses, bookings and average rating. A new tutor stays hidden until the admin approves them. |
+| Tutor | Create, edit and delete their own courses and lessons, add free time slots, accept or reject bookings, mark sessions as done, see a dashboard with courses, bookings, average rating and two charts. A new tutor stays hidden until the admin approves them. |
 | Admin | Approve tutors with an admin action, manage categories, review courses, bookings and reviews in the admin panel. |
 
 ## Apps
@@ -68,6 +68,8 @@ Anything else, for example done to pending, is rejected with an error message. A
 
 Two requests at the same moment: `Booking.book()` and `Booking.change_status()` lock the rows with `select_for_update()` inside `transaction.atomic()`, then check the rules again on the fresh data. SQLite has no row locks, so there `transaction_mode` is `IMMEDIATE` in `settings.py` and the second request waits for the first one.
 
+Dashboard charts: `sessions_per_week()` in `tutoring/views.py` counts the finished sessions of the last 8 weeks, and `Count("enrollments")` counts the students per course. The page has the numbers in two small tables, `static/js/charts.js` reads them and draws the bars with [Chart.js](https://www.chartjs.org) 4.6.4 (MIT, saved in `static/js/chart.umd.min.js`). Without JavaScript the tables are shown instead.
+
 When a tutor deletes a free time that has cancelled bookings, the time is only marked with `is_removed`, so the students keep their history.
 
 ## Run it locally (Windows)
@@ -112,6 +114,8 @@ All demo accounts use the password `EduLink2027`.
 | `tutor` | Approved tutor (Sara Hamdan) |
 | `student` | Student with enrollments and bookings |
 | `newtutor` | Tutor waiting for approval, to try the approve action |
+
+`tutor2`, `tutor3` and `student2` to `student6` fill the lists and the dashboard charts.
 
 ## REST API
 

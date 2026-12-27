@@ -28,6 +28,30 @@ COURSES = [
     ("tutor", "Web Development", "Django for beginners", "intermediate", 25, "Build a real website with Django. Models, views, templates, forms and the admin panel, ending with a deployed project."),
 ]
 
+MORE_STUDENTS = [
+    ("student3", "Huda", "Salem"),
+    ("student4", "Adam", "Naji"),
+    ("student5", "Mona", "Fares"),
+    ("student6", "Tareq", "Odeh"),
+]
+
+MORE_ENROLLMENTS = {
+    "Django for beginners": 4,
+    "Python from zero": 3,
+    "REST APIs with Django REST Framework": 2,
+    "Calculus 1 made simple": 2,
+    "Discrete math for IT students": 1,
+    "Linear algebra basics": 1,
+    "Professional email in English": 3,
+    "Writing better reports": 1,
+}
+
+OLD_SESSIONS = {
+    "tutor": (11, [3, 4, 2, 3, 1, 2, 1]),
+    "tutor2": (12, [1, 2, 2, 1, 2, 1, 0]),
+    "tutor3": (13, [1, 2, 0, 1, 1, 0, 0]),
+}
+
 
 class Command(BaseCommand):
     help = "Create demo accounts, courses, lessons, time slots and bookings"
@@ -50,6 +74,16 @@ class Command(BaseCommand):
             profile.is_approved = approved
             profile.save()
         return user
+
+    def add_old_sessions(self, tutor, students, hour, counts):
+        now = timezone.now()
+        for i, count in enumerate(counts):
+            for n in range(count):
+                age = datetime.timedelta(days=(i + 1) * 7 + n)
+                date = timezone.localdate() - age
+                slot = AvailabilitySlot.objects.create(tutor=tutor, date=date, start_time=datetime.time(hour, 0), end_time=datetime.time(hour + 1, 0))
+                booking = Booking.objects.create(student=students[n], slot=slot, status=Booking.DONE)
+                Booking.objects.filter(pk=booking.pk).update(created_at=now - age, updated_at=now - age)
 
     def handle(self, *args, **options):
         self.make_user("admin", "Site", "Admin", "admin@edulink.test", None, staff=True)
@@ -121,5 +155,15 @@ class Command(BaseCommand):
             Booking.objects.create(student=student, slot=next_slot, course=courses["Django for beginners"], status=Booking.CONFIRMED, note="Lesson 5: my form saves twice when I refresh")
             pending_slot = AvailabilitySlot.objects.filter(tutor=tutors["tutor"], date__gt=today)[1]
             Booking.objects.create(student=student2, slot=pending_slot, status=Booking.PENDING, note="I know Python and want to start with Django. Where do I begin?")
+
+        students = []
+        for username, first, last in MORE_STUDENTS:
+            students.append(self.make_user(username, first, last, username + "@edulink.test", Profile.STUDENT))
+        for title, count in MORE_ENROLLMENTS.items():
+            for user in students[:count]:
+                Enrollment.objects.get_or_create(student=user, course=courses[title])
+        if not Booking.objects.filter(student__in=students).exists():
+            for username, (hour, counts) in OLD_SESSIONS.items():
+                self.add_old_sessions(tutors[username], students, hour, counts)
 
         self.stdout.write(self.style.SUCCESS("Demo data ready. Password for every demo account: " + PASSWORD))

@@ -27,6 +27,17 @@ def tutor_rating(tutor):
     return Review.objects.filter(booking__slot__tutor=tutor).aggregate(avg=Avg("rating"), count=Count("id"))
 
 
+def sessions_per_week(tutor):
+    today = timezone.localdate()
+    weeks = []
+    for i in range(7, -1, -1):
+        last = today - datetime.timedelta(days=i * 7)
+        first = last - datetime.timedelta(days=6)
+        done = Booking.objects.filter(slot__tutor=tutor, status=Booking.DONE, slot__date__range=(first, last))
+        weeks.append({"first": first, "last": last, "count": done.count()})
+    return weeks
+
+
 def slots_not_over(tutor):
     now = timezone.localtime()
     return AvailabilitySlot.objects.filter(tutor=tutor, is_removed=False).filter(
@@ -195,8 +206,12 @@ def tutor_dashboard(request):
         day = today + datetime.timedelta(days=i)
         slots = AvailabilitySlot.objects.filter(tutor=tutor, date=day, is_removed=False).prefetch_related("bookings__student")
         week.append({"date": day, "slots": slots})
+    weeks = sessions_per_week(tutor)
     return render(request, "tutoring/dashboard.html", {
         "week": week,
+        "weeks": weeks,
+        "session_total": sum(item["count"] for item in weeks),
+        "top_courses": courses.annotate(student_total=Count("enrollments")).order_by("-student_total", "title")[:5],
         "course_count": courses.count(),
         "published_count": courses.filter(is_published=True).count(),
         "student_count": Enrollment.objects.filter(course__tutor=tutor).values("student").distinct().count(),
