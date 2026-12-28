@@ -2486,7 +2486,8 @@ html[data-theme="dark"] .stars {
 
     .lesson-page aside,
     .with-form aside {
-        position: static;
+        position: relative;
+        top: 0;
     }
 
     .with-form aside {
