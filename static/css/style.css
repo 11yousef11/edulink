@@ -102,6 +102,7 @@ html {
     background: var(--bg);
     overflow-y: scroll;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
 }
 
 ::-webkit-scrollbar {
@@ -2876,6 +2877,19 @@ html[data-theme="dark"] .stars {
 
     .oops {
         padding: 40px 0;
+    }
+}
+
+@media (hover: none) {
+    :focus-visible,
+    .segments label:has(input:focus-visible),
+    .rate label:has(input:focus-visible),
+    .drop:has(input:focus-visible) .btn {
+        outline: none;
+    }
+
+    select:focus {
+        box-shadow: var(--well);
     }
 }
 
