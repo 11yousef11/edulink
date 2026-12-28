@@ -153,6 +153,7 @@ Booking the same slot again returns:
 
 - In site notifications: the student is notified when a booking is accepted, rejected, cancelled or done, and the tutor when a booking is requested, cancelled or reviewed. Both are notified when an admin changes a booking. The texts are in `tutoring/notices.py`, and the site, the API and the admin panel all use them.
 - Token authentication for the API.
+- Charts on the tutor dashboard with Chart.js: finished sessions of the last 8 weeks and students per course.
 
 ## Design
 
