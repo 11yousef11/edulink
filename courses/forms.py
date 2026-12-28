@@ -50,8 +50,6 @@ class LessonForm(forms.ModelForm):
 
     def clean_order(self):
         order = self.cleaned_data["order"]
-        if order < 1:
-            raise forms.ValidationError("Order starts from 1.")
         taken = Lesson.objects.filter(course=self.course, order=order).exclude(pk=self.instance.pk)
         if taken.exists():
             raise forms.ValidationError("Another lesson in this course already has this order.")

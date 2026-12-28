@@ -122,6 +122,10 @@ class Lesson(models.Model):
     def __str__(self):
         return str(self.order) + ". " + self.title
 
+    def clean(self):
+        if self.order == 0:
+            raise ValidationError({"order": "Order starts from 1."})
+
 
 class Enrollment(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="enrollments")
