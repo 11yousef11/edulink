@@ -7,6 +7,7 @@ from .models import Category, Course, Enrollment, Lesson
 class LessonInline(admin.TabularInline):
     model = Lesson
     extra = 0
+    show_change_link = True
     fields = ["order", "title", "duration_minutes"]
 
 

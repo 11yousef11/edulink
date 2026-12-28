@@ -28,6 +28,8 @@ def booking_changed(booking, old_status):
         return "Booking cancelled."
     if old_status == Booking.PENDING:
         notify(student, tutor.get_full_name() + " rejected your session on " + when + ".", "my_bookings")
+        if booking.slot.has_started():
+            return "Booking rejected."
         return "Booking rejected. The time slot is open again."
     notify(student, tutor.get_full_name() + " cancelled your session on " + when + ".", "my_bookings")
     return "Booking cancelled. The time slot is open again."
@@ -43,3 +45,7 @@ def session_reviewed(review):
     booking = review.booking
     notify(booking.slot.tutor, booking.student.get_full_name() + " rated your session " + str(review.rating) + " out of 5.", "tutor_dashboard")
     return "Thanks, your review was saved."
+
+
+def tutor_approved(tutor):
+    notify(tutor, "An admin approved your account. Students can find you and book your free times now.", "tutor_dashboard")

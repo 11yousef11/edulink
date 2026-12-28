@@ -2742,6 +2742,10 @@ html[data-theme="dark"] .stars {
         display: block;
     }
 
+    .filters select {
+        font-size: 16px;
+    }
+
     .search,
     .filters .segments,
     .filters select,

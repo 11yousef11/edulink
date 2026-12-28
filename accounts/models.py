@@ -23,6 +23,12 @@ class Profile(models.Model):
     def __str__(self):
         return self.user.username + " (" + self.role + ")"
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.user.get_full_name():
+            self.user.first_name = self.user.username
+            self.user.save()
+
     def is_student(self):
         return self.role == self.STUDENT
 

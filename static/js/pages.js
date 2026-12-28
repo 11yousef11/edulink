@@ -384,6 +384,10 @@ document.addEventListener("click", function (event) {
         return;
     }
     event.preventDefault();
+    const form = link.closest(".filters") ? link.closest("form") : null;
+    if (form) {
+        url.searchParams.set("q", form.elements.q.value);
+    }
     const way = wayTo(link);
     slideMark(link);
     visit(url, { way: way, link: link, button: link.closest(".btn"), toTop: Boolean(link.closest(".pages, .links")) });

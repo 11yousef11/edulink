@@ -67,7 +67,7 @@ def tutor_list(request):
     for word in q.split():
         tutors = tutors.filter(
             Q(first_name__icontains=word) | Q(last_name__icontains=word)
-            | Q(username__icontains=word) | Q(profile__specialization__icontains=word)
+            | Q(profile__specialization__icontains=word) | Q(profile__bio__icontains=word)
         )
     tutors = tutors.order_by("-rating", "first_name")
     for tutor in tutors:
@@ -95,6 +95,11 @@ def book_slot(request, slot_id):
     if not slot.tutor_is_approved():
         messages.error(request, "This tutor is not available for bookings.")
         return redirect("tutor_list")
+    try:
+        Booking(student=request.user, slot=slot).clean()
+    except ValidationError as e:
+        messages.error(request, first_error(e))
+        return redirect("tutor_detail", pk=tutor.pk)
     courses = Course.objects.filter(tutor=tutor, enrollments__student=request.user)
     if request.method == "POST":
         form = BookingForm(request.POST, courses=courses)
@@ -113,7 +118,7 @@ def book_slot(request, slot_id):
     else:
         initial = {}
         course_id = request.GET.get("course", "")
-        if course_id.isdigit() and courses.filter(pk=int(course_id)).exists():
+        if course_id.isdecimal() and courses.filter(pk=int(course_id)).exists():
             initial["course"] = int(course_id)
         form = BookingForm(courses=courses, initial=initial)
     return render(request, "tutoring/book_slot.html", {"slot": slot, "tutor": tutor, "form": form})
@@ -122,6 +127,7 @@ def book_slot(request, slot_id):
 @role_required("student")
 def my_bookings(request):
     bookings = Booking.objects.filter(student=request.user).select_related("slot", "slot__tutor", "course", "review")
+    bookings = bookings.order_by("-slot__date", "-slot__start_time")
     status = request.GET.get("status", "")
     if status in dict(Booking.STATUS_CHOICES):
         bookings = bookings.filter(status=status)
@@ -196,6 +202,7 @@ def tutor_dashboard(request):
     counts = {}
     for code, label in Booking.STATUS_CHOICES:
         counts[code] = bookings.filter(status=code).count()
+    requests = bookings.filter(status=Booking.PENDING).select_related("slot")
     upcoming = bookings.filter(status=Booking.CONFIRMED, slot__in=slots_not_over(tutor))
     upcoming = upcoming.select_related("slot", "student").order_by("slot__date", "slot__start_time")[:5]
     reviews = Review.objects.filter(booking__slot__tutor=tutor).select_related("booking__student")[:5]
@@ -217,6 +224,7 @@ def tutor_dashboard(request):
         "student_count": Enrollment.objects.filter(course__tutor=tutor).values("student").distinct().count(),
         "booking_count": bookings.count(),
         "counts": counts,
+        "waiting": len([b for b in requests if not b.is_expired()]),
         "rating": tutor_rating(tutor),
         "upcoming": upcoming,
         "reviews": reviews,
@@ -227,6 +235,7 @@ def tutor_dashboard(request):
 @role_required("tutor")
 def tutor_bookings(request):
     bookings = Booking.objects.filter(slot__tutor=request.user).select_related("slot", "student", "course", "review")
+    bookings = bookings.order_by("-slot__date", "-slot__start_time")
     status = request.GET.get("status", "")
     if status in dict(Booking.STATUS_CHOICES):
         bookings = bookings.filter(status=status)

@@ -30,7 +30,8 @@
             <div><dt>Member since</dt><dd>{{ profile.created_at|date:"j M Y" }}</dd></div>
             <div><dt>Last active</dt><dd>{% if profile.last_activity %}{{ profile.last_activity|ago }}{% else %}Just now{% endif %}</dd></div>
         </dl>
-        <form class="gap-large" method="post" action="{% url 'logout' %}">
+        <a class="btn plain wide gap-large" href="{% url 'password_change' %}">Change password</a>
+        <form class="gap" method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="btn plain wide" type="submit">Log out</button>
         </form>

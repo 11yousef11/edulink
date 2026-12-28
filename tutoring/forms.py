@@ -1,6 +1,7 @@
 import datetime
 
 from django import forms
+from django.utils import timezone
 
 from .models import AvailabilitySlot, Booking, Review
 
@@ -21,7 +22,9 @@ class SlotForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["date"].widget.attrs["min"] = datetime.date.today().isoformat()
+        today = timezone.localdate()
+        self.fields["date"].widget.attrs["min"] = today.isoformat()
+        self.fields["date"].widget.attrs["max"] = (today + datetime.timedelta(days=AvailabilitySlot.MAX_DAYS)).isoformat()
 
 
 class BookingForm(forms.ModelForm):

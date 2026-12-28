@@ -23,7 +23,7 @@ Made by Yousef Mosa Sawwan (120210543) for Advanced Web Programming, Faculty of 
 
 | App | Contents |
 |---|---|
-| `accounts` | Profile model, signup with role, login, logout, profile page, `role_required` decorator, `LastActivityMiddleware`, `seed_demo` command |
+| `accounts` | Profile model, signup with role, login, logout, profile page, change password, `role_required` decorator, `LastActivityMiddleware`, `seed_demo` command |
 | `courses` | Category, Course, Lesson, Enrollment, course list with search, filter and pagination, lessons and progress, favorites, tutor course management, the `rating_stars` custom filter |
 | `tutoring` | AvailabilitySlot, Booking, Review, Notification, tutors, booking lifecycle, reviews, tutor dashboard, notifications |
 | `api` | Django REST Framework serializers, permissions and endpoints |
@@ -47,7 +47,7 @@ Each rule is checked in the model, form or view, not only by hiding buttons.
 | BR-1 non approved tutors are hidden, cannot get bookings and cannot accept old ones | `visible_courses()` and `approved_tutors()` querysets, `Booking.clean()`, `Booking.status_error()` |
 | BR-2 one enrollment per course | `unique_enrollment` constraint and check in the `enroll` view |
 | BR-3 progress = completed / total x 100 | `Enrollment.progress()`, rounded, and 100 only when every lesson is done |
-| BR-4 slot not in the past, end after start | `AvailabilitySlot.clean()` |
+| BR-4 slot not in the past, end after start | `AvailabilitySlot.clean()`, which also keeps a slot between 15 minutes and 4 hours and in the next 90 days |
 | BR-5 slots of the same tutor do not overlap | `AvailabilitySlot.clean()`, with the tutor locked in `tutor_slots` while it is checked and saved |
 | BR-6 a slot is booked once, free again after cancel, started slots cannot be booked | `Booking.clean()`, called by `Booking.book()` for the site and the API |
 | BR-7 only allowed status changes | `Booking.TRANSITIONS` and `Booking.status_error()`, used by `Booking.change_status()` on the site and by `Booking.clean()` in the admin panel |
@@ -64,7 +64,7 @@ Booking status changes:
 | confirmed | done | tutor, after the session ends |
 | confirmed | cancelled | student or tutor, before the session starts |
 
-Anything else, for example done to pending, is rejected with an error message. A student also cannot have two active sessions at the same time.
+Anything else, for example done to pending, is rejected with an error message. A request the tutor did not answer before the session time is shown as expired and can only be cancelled. A student also cannot have two active sessions at the same time.
 
 Two requests at the same moment: `Booking.book()` and `Booking.change_status()` lock the rows with `select_for_update()` inside `transaction.atomic()`, then check the rules again on the fresh data. SQLite has no row locks, so there `transaction_mode` is `IMMEDIATE` in `settings.py` and the second request waits for the first one.
 
@@ -151,7 +151,7 @@ Booking the same slot again returns:
 
 ## Extra features
 
-- In site notifications: the student is notified when a booking is accepted, rejected, cancelled or done, and the tutor when a booking is requested, cancelled or reviewed. Both are notified when an admin changes a booking. The texts are in `tutoring/notices.py`, and the site, the API and the admin panel all use them.
+- In site notifications: the student is notified when a booking is accepted, rejected, cancelled or done, and the tutor when a booking is requested, cancelled or reviewed, or when an admin approves the account. Both are notified when an admin changes a booking. The texts are in `tutoring/notices.py`, and the site, the API and the admin panel all use them.
 - Token authentication for the API.
 - Charts on the tutor dashboard with Chart.js: finished sessions of the last 8 weeks and students per course.
 

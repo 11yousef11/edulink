@@ -54,7 +54,7 @@ def icon(name, size=20):
 def rating_stars(value):
     if value is None or value == "":
         return "No ratings yet"
-    full = round(value)
+    full = int(value + 0.5)
     return "\u2605" * full + "\u2606" * (5 - full)
 
 
@@ -114,13 +114,28 @@ def ago(value):
 
 @register.filter
 def lesson_text(value):
+    parts = []
+    for line in value.splitlines():
+        last = parts[-1][0] if parts else ""
+        if not line.strip():
+            kind = "code" if last == "code" else "empty"
+        elif line.startswith("# "):
+            kind = "title"
+        elif line.startswith("    "):
+            kind = "code"
+        else:
+            kind = "text"
+        if kind == last and kind in ["code", "text"]:
+            parts[-1][1] += "\n" + line
+        else:
+            parts.append([kind, line])
     html = ""
-    for block in value.replace("\r\n", "\n").split("\n\n"):
-        if block.startswith("    "):
-            html += "<pre>" + escape(dedent(block)) + "</pre>"
-        elif block.startswith("# "):
-            html += "<h2>" + escape(block[2:]) + "</h2>"
-        elif block.strip():
-            text = escape(block.strip()).replace("\n", "<br>")
+    for kind, text in parts:
+        if kind == "code":
+            html += "<pre>" + escape(dedent(text).rstrip()) + "</pre>"
+        elif kind == "title":
+            html += "<h2>" + escape(text[2:].strip()) + "</h2>"
+        elif kind == "text":
+            text = escape(text.strip()).replace("\n", "<br>")
             html += "<p>" + re.sub(r"`([^`]+)`", r"<code>\1</code>", text) + "</p>"
-    return mark_safe(html.replace("</pre><pre>", "\n\n"))
+    return mark_safe(html)

@@ -22,12 +22,6 @@ class CourseForm(forms.ModelForm):
             raise forms.ValidationError("Price cannot be negative.")
         return price
 
-    def clean_title(self):
-        title = self.cleaned_data["title"].strip()
-        if len(title) < 4:
-            raise forms.ValidationError("Title is too short.")
-        return title
-
 
 class LessonForm(forms.ModelForm):
     class Meta:
@@ -47,6 +41,7 @@ class LessonForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.course = kwargs.pop("course")
         super().__init__(*args, **kwargs)
+        self.fields["content"].strip = False
 
     def clean_order(self):
         order = self.cleaned_data["order"]
@@ -54,6 +49,12 @@ class LessonForm(forms.ModelForm):
         if taken.exists():
             raise forms.ValidationError("Another lesson in this course already has this order.")
         return order
+
+    def clean_content(self):
+        content = self.cleaned_data["content"]
+        if not content.strip():
+            raise forms.ValidationError("This field is required.")
+        return content
 
 
 class EnrollmentForm(forms.ModelForm):

@@ -125,6 +125,8 @@ class Lesson(models.Model):
     def clean(self):
         if self.order == 0:
             raise ValidationError({"order": "Order starts from 1."})
+        if self.duration_minutes == 0:
+            raise ValidationError({"duration_minutes": "A lesson takes at least 1 minute."})
 
 
 class Enrollment(models.Model):

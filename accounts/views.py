@@ -1,15 +1,22 @@
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .forms import ProfileForm, SignupForm, UserForm
+from .forms import PasswordForm, ProfileForm, SignupForm, UserForm
 from .models import Profile
 
 FIRST_STEP = ["role", "first_name", "last_name", "specialization", "hourly_rate"]
+
+
+def go_next(request, page):
+    next_url = request.GET.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect(page)
 
 
 def signup_view(request):
@@ -40,28 +47,25 @@ def signup_view(request):
                 messages.success(request, "Account created. An admin has to approve you before students can see you.")
                 return redirect("tutor_dashboard")
             messages.success(request, "Welcome to EduLink, " + user.first_name + ".")
-            return redirect("course_list")
+            return go_next(request, "course_list")
         elif first_step_ok:
             step = 2
-    return render(request, "accounts/signup.html", {"form": form, "step": step})
+    return render(request, "accounts/signup.html", {"form": form, "step": step, "next": request.GET.get("next", "")})
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect("home")
-    next_url = request.GET.get("next") or request.POST.get("next") or ""
+        return go_next(request, "home")
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
             messages.success(request, "Logged in as " + user.username + ".")
-            if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-                return redirect(next_url)
-            return redirect("home")
+            return go_next(request, "home")
     else:
         form = AuthenticationForm(request)
-    return render(request, "accounts/login.html", {"form": form, "next": next_url})
+    return render(request, "accounts/login.html", {"form": form, "next": request.GET.get("next", "")})
 
 
 def logout_view(request):
@@ -93,3 +97,17 @@ def profile_view(request):
         "profile_form": profile_form,
         "profile": profile,
     })
+
+
+@login_required
+def password_change(request):
+    if request.method == "POST":
+        form = PasswordForm(request.user, request.POST)
+        if form.is_valid():
+            form.save()
+            update_session_auth_hash(request, request.user)
+            messages.success(request, "Password changed.")
+            return redirect("profile")
+    else:
+        form = PasswordForm(request.user)
+    return render(request, "accounts/password_change.html", {"form": form})
