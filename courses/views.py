@@ -83,8 +83,10 @@ def course_detail(request, pk):
         raise Http404("Course not found")
     lessons = course.lessons.all()
     next_lesson = lessons.first()
+    open_ids = []
     if enrollment:
         done_ids = list(enrollment.completed_lessons.values_list("id", flat=True))
+        open_ids = enrollment.open_ids()
         next_lesson = enrollment.next_lesson() or next_lesson
     total_minutes = 0
     for lesson in lessons:
@@ -98,6 +100,7 @@ def course_detail(request, pk):
         "total_minutes": total_minutes,
         "enrollment": enrollment,
         "done_ids": done_ids,
+        "open_ids": open_ids,
         "is_favorite": course.pk in favorites,
         "is_owner": is_owner(request.user, course),
         "student_count": course.enrollments.count(),
@@ -135,6 +138,13 @@ def lesson_detail(request, pk, lesson_id):
         messages.error(request, "Enroll in the course first to open its lessons.")
         return redirect("course_detail", pk=pk)
     lessons = list(course.lessons.all())
+    open_ids = [item.id for item in lessons]
+    if enrollment:
+        open_ids = enrollment.open_ids()
+        if lesson.id not in open_ids:
+            current = enrollment.next_lesson()
+            messages.info(request, "Finish lesson " + str(current.order) + " first.")
+            return redirect("lesson_detail", pk=pk, lesson_id=current.pk)
     index = lessons.index(lesson)
     previous_lesson = lessons[index - 1] if index > 0 else None
     next_lesson = lessons[index + 1] if index < len(lessons) - 1 else None
@@ -147,6 +157,7 @@ def lesson_detail(request, pk, lesson_id):
         "lessons": lessons,
         "enrollment": enrollment,
         "done_ids": done_ids,
+        "open_ids": open_ids,
         "previous_lesson": previous_lesson,
         "next_lesson": next_lesson,
         "position": index + 1,
@@ -154,21 +165,17 @@ def lesson_detail(request, pk, lesson_id):
 
 
 @role_required("student")
-def lesson_toggle(request, pk, lesson_id):
+def lesson_done(request, pk, lesson_id):
     if request.method != "POST":
         return redirect("lesson_detail", pk=pk, lesson_id=lesson_id)
     enrollment = get_object_or_404(Enrollment, student=request.user, course_id=pk)
     lesson = get_object_or_404(Lesson, pk=lesson_id, course_id=pk)
-    if enrollment.completed_lessons.filter(pk=lesson.pk).exists():
-        enrollment.completed_lessons.remove(lesson)
-        messages.info(request, "Lesson marked as not completed.")
-    else:
-        enrollment.completed_lessons.add(lesson)
-        messages.success(request, "Lesson completed. Progress: " + str(enrollment.progress()) + "%")
-    go_next = request.POST.get("go_next", "")
-    if go_next.isdigit() and Lesson.objects.filter(pk=int(go_next), course_id=pk).exists():
-        return redirect("lesson_detail", pk=pk, lesson_id=int(go_next))
-    return redirect("lesson_detail", pk=pk, lesson_id=lesson.pk)
+    if lesson.id not in enrollment.open_ids():
+        return redirect("lesson_detail", pk=pk, lesson_id=lesson_id)
+    enrollment.completed_lessons.add(lesson)
+    messages.success(request, "Lesson completed. Progress: " + str(enrollment.progress()) + "%")
+    next_lesson = enrollment.next_lesson() or lesson
+    return redirect("lesson_detail", pk=pk, lesson_id=next_lesson.pk)
 
 
 @role_required("student")
@@ -276,6 +283,7 @@ def lesson_create(request, pk):
             lesson = form.save(commit=False)
             lesson.course = course
             lesson.save()
+            course.number_lessons()
             messages.success(request, "Lesson added.")
             return redirect("course_detail", pk=course.pk)
         messages.error(request, "Please fix the errors below.")
@@ -292,6 +300,7 @@ def lesson_edit(request, pk, lesson_id):
         form = LessonForm(request.POST, instance=lesson, course=course)
         if form.is_valid():
             form.save()
+            course.number_lessons()
             messages.success(request, "Lesson updated.")
             return redirect("course_detail", pk=course.pk)
         messages.error(request, "Please fix the errors below.")
@@ -306,6 +315,7 @@ def lesson_delete(request, pk, lesson_id):
     lesson = get_object_or_404(Lesson, pk=lesson_id, course=course)
     if request.method == "POST":
         lesson.delete()
+        course.number_lessons()
         messages.success(request, "Lesson deleted.")
         return redirect("course_detail", pk=course.pk)
     return render(request, "confirm_delete.html", {

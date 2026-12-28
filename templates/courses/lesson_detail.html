@@ -14,20 +14,15 @@
             {% else %}
             <span class="btn plain off">Previous</span>
             {% endif %}
-            {% if next_lesson %}
+            {% if next_lesson.id in open_ids %}
             <a class="btn plain" data-way="forward" href="{% url 'lesson_detail' course.pk next_lesson.pk %}">Next</a>
             {% else %}
             <span class="btn plain off">Next</span>
             {% endif %}
-            {% if enrollment %}
-            <form method="post" action="{% url 'lesson_toggle' course.pk lesson.pk %}">
+            {% if enrollment and lesson.id not in done_ids %}
+            <form method="post" action="{% url 'lesson_done' course.pk lesson.pk %}">
                 {% csrf_token %}
-                {% if lesson.id in done_ids %}
-                <button class="btn plain" type="submit">{% icon "check" 18 %} Done, tap to undo</button>
-                {% else %}
-                {% if next_lesson %}<input type="hidden" name="go_next" value="{{ next_lesson.pk }}">{% endif %}
                 <button class="btn" type="submit">Mark as done{% if next_lesson %} and continue{% endif %}</button>
-                {% endif %}
             </form>
             {% endif %}
         </div>
@@ -40,7 +35,7 @@
         <div class="gap"></div>
         {% endif %}
         {% for item in lessons %}
-        <a class="row{% if item.pk == lesson.pk %} now{% endif %}" href="{% url 'lesson_detail' course.pk item.pk %}">
+        <a class="row{% if item.pk == lesson.pk %} now{% elif item.id not in open_ids %} locked{% endif %}" href="{% url 'lesson_detail' course.pk item.pk %}">
             <span class="box{% if item.id in done_ids %} on{% endif %}">{% if item.id in done_ids %}{% icon "check" 18 %}{% else %}{{ item.order }}{% endif %}</span>
             <span class="grow">{{ item.title }}</span>
         </a>

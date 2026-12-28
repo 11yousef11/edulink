@@ -99,6 +99,12 @@ class Course(models.Model):
     def get_absolute_url(self):
         return reverse("course_detail", args=[self.pk])
 
+    def number_lessons(self):
+        for number, lesson in enumerate(self.lessons.all(), 1):
+            if lesson.order != number:
+                lesson.order = number
+                lesson.save()
+
 
 class Lesson(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="lessons")
@@ -150,12 +156,19 @@ class Enrollment(models.Model):
         return percent
 
     def steps(self):
-        done_ids = list(self.completed_lessons.values_list("id", flat=True))
+        done = self.completed_lessons.filter(course=self.course).count()
         steps = []
-        for lesson in self.course.lessons.all():
-            steps.append(lesson.id in done_ids)
+        for number in range(self.course.lessons.count()):
+            steps.append(number < done)
         return steps
 
     def next_lesson(self):
         done_ids = list(self.completed_lessons.values_list("id", flat=True))
         return self.course.lessons.exclude(id__in=done_ids).first()
+
+    def open_ids(self):
+        ids = list(self.completed_lessons.values_list("id", flat=True))
+        lesson = self.next_lesson()
+        if lesson:
+            ids.append(lesson.id)
+        return ids

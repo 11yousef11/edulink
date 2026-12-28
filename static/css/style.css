@@ -1009,6 +1009,10 @@ a.row:hover .icon {
     align-items: flex-start;
 }
 
+.row.locked {
+    color: var(--ink-3);
+}
+
 .tag {
     display: inline-flex;
     align-items: center;
@@ -1789,6 +1793,10 @@ input[type="checkbox"]:checked {
     background: var(--amber-soft);
     box-shadow: inset 0 1px 0 var(--amber-light), 0 0 0 3px var(--amber-soft);
     color: var(--amber-ink);
+}
+
+.lesson-page .row.now .box.on {
+    box-shadow: var(--lift-amber), 0 0 0 3px var(--amber-soft);
 }
 
 .reading {
